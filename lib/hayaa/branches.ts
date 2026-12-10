@@ -55,6 +55,8 @@ export const BRANCHES: Branch[] = [
   { license: "4431", name: "احمد محمود ابراهيم", governorate: "الدقهليه", gln: "6221388160078", address: "اول ش الدراسات متفرع من الجيش" },
   { license: "3485", name: "سامح يحيى الغزالى", governorate: "الدقهليه", gln: "6221388159201", address: "المنصورة كفرالبدماص-25ش الجنايني متفرع من ش الدراسات بملك الحاج/محمد الشبراوي" },
   { license: "41", name: "الطرشوبي للادوية", governorate: "الدقهليه", gln: "", address: "ش رشاد قاسم متفرع من ش الجمهورية امام حي شرق" },
+  // Not in the branches file yet: license / governorate / GLN / address unknown.
+  { license: "", name: "نصر 56", governorate: "", gln: "", address: "" },
 ];
 
 /**
@@ -122,7 +124,11 @@ export function nameKey(s: string): string {
 }
 
 /** Branches left out of the reports entirely: no rows, no copy, no totals. */
-export const EXCLUDED_LICENSES = new Set(["18"]); // الرحاب - مروه حسنى
+export const EXCLUDED_LICENSES = new Set([
+  "18", // الرحاب - مروه حسنى
+  "559", // رفعت شعبان - صيدلية حماد
+  "6992", // الإستاد - مصطفى السبع
+]);
 
 const byLicense = new Map(BRANCHES.map((b) => [b.license, b]));
 const aliasByKey = new Map(

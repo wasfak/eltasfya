@@ -38,13 +38,7 @@ const navItems: Array<{
   { value: "hayaa", label: "الهيئة", href: "/hayaa", icon: "hayaa" },
   { value: "winter", label: "Winter", href: "/winter", icon: "winter" },
   { value: "upload", label: "Upload", href: "/upload", icon: "upload" },
-  {
-    value: "tawalef",
-    label: "توالف",
-    href: "/tawalef",
-    icon: "tawalef",
-    ownerOnly: true,
-  },
+  // توالف is switched off for now.
   // Hidden for now — the /orders page still works by URL.
   // { value: "orders", label: "Order reviews", href: "/orders", icon: "orders" },
 ];

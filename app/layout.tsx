@@ -22,12 +22,7 @@ const navItems: Array<{
 }> = [
   { value: "home", label: "Home", href: "/", icon: "home" },
   { value: "tasfya", label: "التسوية", href: "/tasfya", icon: "tasfya" },
-  {
-    value: "review",
-    label: "المراجعة",
-    href: "/review",
-    icon: "review",
-  },
+  // المراجعة is hidden — open /review by URL.
   { value: "zaghloul", label: "Zaghloul", href: "/zaghlol", icon: "zaghloul" },
   { value: "hayaa", label: "الهيئة", href: "/hayaa", icon: "hayaa" },
   { value: "winter", label: "Winter", href: "/winter", icon: "winter" },

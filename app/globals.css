@@ -150,3 +150,148 @@
     background-position: 100% 50%;
   }
 }
+
+/* Burgundy "wine" accent (pharmacy red) — used by the توالف page. */
+@theme {
+  --color-wine-50: #fbeef1;
+  --color-wine-100: #f6d9e0;
+  --color-wine-400: #c4425f;
+  --color-wine-500: #a3203f;
+  --color-wine-600: #8b1538;
+  --color-wine-700: #6e0f2b;
+  --color-wine-800: #560b21;
+  --color-wine-900: #3d0717;
+}
+
+/* توالف dashboard motion */
+@keyframes tw-aurora {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, -8%, 0) scale(1.18);
+  }
+}
+@keyframes tw-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tw-ping {
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+@keyframes tw-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes tw-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tw-fade-up {
+  animation: tw-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-fade-up,
+  .tw-aurora,
+  .tw-draw {
+    animation: none !important;
+  }
+}
+
+/* Home page motion */
+@keyframes hm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hm-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes hm-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes hm-gradient {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+@keyframes hm-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes hm-scan {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(400%);
+  }
+}
+@keyframes hm-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.hm-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hm-reveal[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-motion,
+  .hm-motion * {
+    animation: none !important;
+  }
+  .hm-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

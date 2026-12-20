@@ -307,8 +307,13 @@ export default function HayaaPage() {
 
   const visibleMovements = useMemo(() => {
     if (!selectedCard) return [];
-    return selectedCard.movements.filter((m) => isTransferOut(m.docType));
-  }, [selectedCard]);
+    return selectedCard.movements.filter(
+      (m) =>
+        isTransferOut(m.docType) &&
+        (!dateFrom || m.docDate >= dateFrom) &&
+        (!dateTo || m.docDate <= dateTo),
+    );
+  }, [selectedCard, dateFrom, dateTo]);
 
   return (
     <div dir="rtl" className="mx-auto w-full max-w-7xl space-y-5 p-6">

@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
 import { BrandLogo } from "@/components/ui/brand-logo";
 
 type IconName =
@@ -294,23 +293,6 @@ export function NotchNav({
           )}
         </div>
       </nav>
-      <div className="flex shrink-0 items-center gap-2">
-        <Show when="signed-out">
-          <SignInButton>
-            <button className="rounded-md px-3 py-2 text-sm font-medium text-foreground/70 hover:text-foreground cursor-pointer">
-              Sign in
-            </button>
-          </SignInButton>
-          <SignUpButton>
-            <button className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground cursor-pointer">
-              Sign up
-            </button>
-          </SignUpButton>
-        </Show>
-        <Show when="signed-in">
-          <UserButton />
-        </Show>
-      </div>
     </header>
   );
 }

@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { ClerkProvider } from "@clerk/nextjs";
-import { auth } from "@clerk/nextjs/server";
 import { NotchNav } from "@/components/ui/notch-nav";
 import { Toaster } from "@/components/ui/sonner";
-import { currentUserIsOwner } from "@/lib/owner";
 import "./globals.css";
 
 const navItems: Array<{
@@ -22,8 +19,6 @@ const navItems: Array<{
     | "upload"
     | "orders"
     | "tawalef";
-  ownerOnly?: boolean;
-  signedInOnly?: boolean;
 }> = [
   { value: "home", label: "Home", href: "/", icon: "home" },
   { value: "tasfya", label: "التسوية", href: "/tasfya", icon: "tasfya" },
@@ -32,7 +27,6 @@ const navItems: Array<{
     label: "المراجعة",
     href: "/review",
     icon: "review",
-    ownerOnly: true,
   },
   { value: "zaghloul", label: "Zaghloul", href: "/zaghlol", icon: "zaghloul" },
   { value: "hayaa", label: "الهيئة", href: "/hayaa", icon: "hayaa" },
@@ -48,28 +42,21 @@ export const metadata: Metadata = {
   description: "El Tasfyat",
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Owner-only and signed-in-only items are dropped server-side, so they never
-  // reach the markup.
-  const [owner, { userId }] = await Promise.all([currentUserIsOwner(), auth()]);
-  const items = navItems.filter(
-    (n) => (owner || !n.ownerOnly) && (userId || !n.signedInOnly),
-  );
   return (
     <html
       lang="en"
       className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ClerkProvider>
           <header className="border-b border-border bg-card/90 backdrop-blur">
             <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
               <NotchNav
-                items={items}
+                items={navItems}
                 defaultValue="home"
                 ariaLabel="Primary navigation"
               />
@@ -79,7 +66,6 @@ export default async function RootLayout({
             {children}
             <Toaster position="top-right" />
           </main>
-        </ClerkProvider>
       </body>
     </html>
   );

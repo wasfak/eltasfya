@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StoreGln } from "@/components/hayaa/store-gln";
 import { cn } from "@/lib/utils";
 import { matchBranch } from "@/lib/hayaa/branches";
 import {
@@ -54,6 +55,7 @@ import {
   isTransferOut,
   reportRowValues,
   selectReportRows,
+  styleRequiresGln,
   TRANSFER_OUT,
 } from "@/lib/hayaa/report";
 import {
@@ -158,7 +160,7 @@ export default function UploadPage() {
   const [settings, setSettings] = useState<ReportSettingsValue>({
     style: null,
     manufacturer: "",
-    maxPerDay: 10,
+    maxPerDay: 0,
     dateFrom: "",
     dateTo: "",
   });
@@ -458,15 +460,16 @@ export default function UploadPage() {
   /** Each picked code as a hayaa card + the rows that go in its sheet. */
   const exports = useMemo(() => {
     if (!htm) return [];
-    const { maxPerDay, dateFrom, dateTo } = settings;
+    const { maxPerDay, dateFrom, dateTo, style } = settings;
     return picked.flatMap((code) => {
       const item = htm.items.get(code);
       if (!item) return [];
       const batch = batches[code]?.trim() ?? "";
       const card = itemToCard(htm, item, batch);
-      const all = selectReportRows(card, Math.max(1, maxPerDay), {
+      const all = selectReportRows(card, maxPerDay, {
         from: dateFrom || undefined,
         to: dateTo || undefined,
+        requireGln: styleRequiresGln(style),
       });
       const fullQty = all.rows.reduce((s, r) => s + r.movement.qtyOut, 0);
       const rows = capReportRows(all.rows, caps[code] ?? "");
@@ -563,6 +566,8 @@ export default function UploadPage() {
           </Button>
         )}
       </div>
+
+      <StoreGln />
 
       {/* Stock list (code → company), saved in the browser */}
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-3 text-sm">

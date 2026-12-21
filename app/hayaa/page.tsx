@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StoreGln } from "@/components/hayaa/store-gln";
 import { cn } from "@/lib/utils";
 import { readFileAsArrayBuffer } from "@/lib/tasfya/orderExcel";
 import { parseCardPdf, type ParsedCard } from "@/lib/hayaa/parseCard";
@@ -22,6 +23,7 @@ import {
   capReportRows,
   reportRowValues,
   selectReportRows,
+  styleRequiresGln,
   isTransferOut,
   type ReportSelection,
   type ReportStyle,
@@ -96,7 +98,7 @@ export default function HayaaPage() {
   // Excel export settings. No style until the user picks one.
   const [style, setStyle] = useState<ReportStyle | null>(null);
   const [manufacturer, setManufacturer] = useState("");
-  const [maxPerDay, setMaxPerDay] = useState(10);
+  const [maxPerDay, setMaxPerDay] = useState(0);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   // Max total الكمية المباعة in each file's sheet ("" = no cap), and the "for all" box.
@@ -137,9 +139,10 @@ export default function HayaaPage() {
             movements: state.card.movements.filter((m) => picks.includes(m.batch)),
           }
         : state.card;
-      const sel = selectReportRows(card, Math.max(1, maxPerDay), {
+      const sel = selectReportRows(card, maxPerDay, {
         from: dateFrom || undefined,
         to: dateTo || undefined,
+        requireGln: styleRequiresGln(style),
       });
       out[key] = {
         ...sel,
@@ -148,7 +151,7 @@ export default function HayaaPage() {
       };
     }
     return out;
-  }, [parsed, maxPerDay, dateFrom, dateTo, caps, batchPicks]);
+  }, [parsed, maxPerDay, dateFrom, dateTo, caps, batchPicks, style]);
 
   /** The finished Excel for one file, or null if it has nothing to export. */
   async function buildReport(
@@ -331,6 +334,8 @@ export default function HayaaPage() {
           </Button>
         )}
       </div>
+
+      <StoreGln />
 
       {/* Drop zone */}
       <div

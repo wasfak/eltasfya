@@ -18,7 +18,7 @@ const STYLES = [
     "gaptin",
     "GAPTIN",
     "14 عمود · GLN المخزن · Batch · الرخصة · GLN الصيدلية · التاريخ 10/8/2026",
-    "بيتم اضافة الكود المكانى لكل فرع",
+    "بيتم اضافة الكود المكانى لكل فرع · الفروع اللي ملهاش كود مكاني مش بتظهر",
     null,
   ],
   [
@@ -119,8 +119,11 @@ export function ReportSettings({
           <input
             type="number"
             min={1}
-            value={maxPerDay}
-            onChange={(e) => onChange({ maxPerDay: Number(e.target.value) || 1 })}
+            placeholder="بدون حد"
+            value={maxPerDay > 0 ? maxPerDay : ""}
+            onChange={(e) =>
+              onChange({ maxPerDay: Math.max(0, Math.floor(Number(e.target.value) || 0)) })
+            }
             className="h-9 w-full rounded-md border border-border bg-background px-3"
           />
         </label>

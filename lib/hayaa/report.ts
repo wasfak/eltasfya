@@ -22,8 +22,18 @@ export function isTransferCancel(docType: string): boolean {
   return typeKey(docType) === CANCEL_KEY;
 }
 
-const STORE_GLN = 6220002605773;
-const STORE_NAME = "مخزن الطرشوبي للادوية";
+export const STORE_GLN = 6220002605773;
+export const STORE_NAME = "مخزن الطرشوبي للادوية";
+
+/** True when the branch has a real numeric الكود المكاني. */
+export function hasGln(branch: Branch): boolean {
+  return /^\d+$/.test(branch.gln);
+}
+
+/** Sheet formats that leave out branches with no الكود المكاني. */
+export function styleRequiresGln(style: ReportStyle | null): boolean {
+  return style === "gaptin";
+}
 
 export type ReportRow = {
   movement: CardMovement;
@@ -42,13 +52,16 @@ export type ReportSelection = {
  * Applies the report rules to one card:
  * - only صرف - تبادل بين الفروع, minus those reversed by a later إلغاء صرف
  * - destination must be in the lookup
- * - one row per branch per day, first `maxPerDay` branches by time
+ * - one row per branch per day; `maxPerDay` > 0 keeps only the first that
+ *   many branches by time, 0 = no limit
  * - optional inclusive date range (ISO yyyy-mm-dd); empty = whole card
+ * - `requireGln`: drop branches with no real الكود المكاني (blank / خارجي /
+ *   غير موجود) before the per-day cap, so another branch takes the slot
  */
 export function selectReportRows(
   card: ParsedCard,
   maxPerDay: number,
-  range: { from?: string; to?: string } = {},
+  range: { from?: string; to?: string; requireGln?: boolean } = {},
 ): ReportSelection {
   const moves = card.movements;
 
@@ -84,9 +97,10 @@ export function selectReportRows(
       return;
     }
     if (EXCLUDED_LICENSES.has(branch.license)) return;
+    if (range.requireGln && !hasGln(branch)) return;
     const day = perDay.get(m.docDate) ?? new Set<string>();
     perDay.set(m.docDate, day);
-    if (day.has(branch.license) || day.size >= maxPerDay) return;
+    if (day.has(branch.license) || (maxPerDay > 0 && day.size >= maxPerDay)) return;
     day.add(branch.license);
     rows.push({ movement: m, branch, batch: m.batch });
   });

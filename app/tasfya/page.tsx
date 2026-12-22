@@ -429,14 +429,71 @@ export default function TasfyaPage() {
   // never made (or has the wrong date) so the user can still run the تصفية from
   // a date they choose. Empty = keep the file's own reference date.
   const [startDateOverride, setStartDateOverride] = useState("");
-  const [result, setResult] = useState<TasfyaResult | null>(null);
+  // Result of a loaded saved project (fresh uploads derive `result` below).
+  const [storedResult, setResult] = useState<TasfyaResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   // Full parsed purchase lines (all dates) for the buy-history panel, plus the
   // item code whose history is currently open (null = panel closed).
-  const [allPurchases, setAllPurchases] = useState<PurchaseLine[]>([]);
+  const [rawPurchases, setAllPurchases] = useState<PurchaseLine[]>([]);
   const [historyCode, setHistoryCode] = useState<string | null>(null);
+
+  // Parsed inputs of the last processed upload, kept so the report can be
+  // re-computed without the invoices the user chose to exclude. Null for a
+  // loaded saved project (it stores only the computed result).
+  const [inputs, setInputs] = useState<{
+    order: OrderData;
+    stock: StockData;
+    purchases: PurchaseLine[];
+  } | null>(null);
+  // Invoice numbers to drop from the data (raw text: comma / space / newline
+  // separated).
+  // `excludeDraft` is what's typed; `excludeText` is applied on button click.
+  const [excludeText, setExcludeText] = useState("");
+  const [excludeDraft, setExcludeDraft] = useState("");
+  const excluded = useMemo(
+    () =>
+      new Set(
+        excludeText
+          .split(/[\s,،;]+/)
+          .map((v) => v.trim())
+          .filter(Boolean),
+      ),
+    [excludeText],
+  );
+  const excludedKey = [...excluded].sort().join("|");
+  const allPurchases = useMemo(
+    () =>
+      excluded.size === 0
+        ? rawPurchases
+        : rawPurchases.filter((l) => !excluded.has(l.invoice.trim())),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rawPurchases, excludedKey],
+  );
+  // Which entered invoice numbers exist in the uploaded data, with how many
+  // purchase lines each removes.
+  const excludeInfo = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const l of inputs?.purchases ?? []) {
+      const inv = l.invoice.trim();
+      if (excluded.has(inv)) counts.set(inv, (counts.get(inv) ?? 0) + 1);
+    }
+    const missing = [...excluded].filter((v) => !counts.has(v));
+    const lines = [...counts.values()].reduce((a, b) => a + b, 0);
+    return { found: counts.size, lines, missing };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inputs, excludedKey]);
+
+  // The report: computed from the last upload minus the excluded invoices, or
+  // the saved project's stored result.
+  const result = useMemo(
+    () =>
+      inputs
+        ? computeReport(inputs.order, allPurchases, inputs.stock)
+        : storedResult,
+    [inputs, allPurchases, storedResult],
+  );
 
   // Per-code notes saved on this PC (IndexedDB), shared by every mode.
   const { notes, noteCode, openNote, save: saveNote } = useNotes();
@@ -713,6 +770,7 @@ export default function TasfyaPage() {
     nextResult: TasfyaResult,
     nextEdits: Record<string, string>,
   ) => {
+    setInputs(null);
     setResult(nextResult);
     setEdits(nextEdits);
     setError(null);
@@ -735,6 +793,9 @@ export default function TasfyaPage() {
     setCosmoError(null);
     setOrderExcelFile(null);
     setStartDateOverride("");
+    setInputs(null);
+    setExcludeText("");
+    setExcludeDraft("");
     setAllPurchases([]);
     setHistoryCode(null);
     setUploadKey((k) => k + 1);
@@ -809,8 +870,13 @@ export default function TasfyaPage() {
       : !!orderFile && !!stockFile && purchasesFiles.length > 0;
 
   // Shared bookkeeping after a report is computed from freshly uploaded files.
-  function afterProcess(nextResult: TasfyaResult, purchases: PurchaseLine[]) {
-    setResult(nextResult);
+  // The report itself is derived from `inputs` (minus any excluded invoices).
+  function afterProcess(
+    order: OrderData,
+    stock: StockData,
+    purchases: PurchaseLine[],
+  ) {
+    setInputs({ order, stock, purchases });
     setAllPurchases(purchases); // keep raw lines for the buy-history panel
     setEdits({});
     setCurrentId(null); // a freshly processed report is a new, unsaved project
@@ -840,12 +906,13 @@ export default function TasfyaPage() {
       const purchases = purchasesHtmls.flatMap((html) =>
         parsePurchases(parseHtmlTable(html)),
       );
-      afterProcess(computeReport(order, purchases, stock), purchases);
+      afterProcess(order, stock, purchases);
     } catch {
       setError(
         "حدث خطأ أثناء معالجة الملفات. تأكد من أنها ملفات SofTech صحيحة.",
       );
       setResult(null);
+      setInputs(null);
     } finally {
       setLoading(false);
     }
@@ -871,6 +938,7 @@ export default function TasfyaPage() {
           "لم يتم العثور على أصناف في ملف Excel. تأكد من وجود أعمدة code و item name و Order و company.",
         );
         setResult(null);
+        setInputs(null);
         return;
       }
 
@@ -891,12 +959,13 @@ export default function TasfyaPage() {
         codes: new Set(),
         supplier: company,
       };
-      afterProcess(computeReport(order, purchases, stock), purchases);
+      afterProcess(order, stock, purchases);
     } catch {
       setError(
         "حدث خطأ أثناء معالجة الملفات. تأكد من صحة ملف الفواتير (HTML) وملف Excel.",
       );
       setResult(null);
+      setInputs(null);
     } finally {
       setLoading(false);
     }
@@ -1208,6 +1277,88 @@ export default function TasfyaPage() {
 
       {result && (
         <div className="space-y-4">
+          {/* Exclude invoices: drop these invoice numbers from the data and
+              re-compute the report below. */}
+          {inputs && (
+            <div
+              dir="rtl"
+              className={`space-y-3 rounded-xl border-2 p-4 ${
+                excluded.size > 0
+                  ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30"
+                  : "border-border"
+              }`}
+            >
+              <form
+                className="flex flex-wrap items-center gap-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setExcludeText(excludeDraft);
+                }}
+              >
+                <label
+                  htmlFor="exclude-invoices"
+                  className="text-base font-semibold"
+                >
+                  استبعاد فواتير
+                </label>
+                <input
+                  id="exclude-invoices"
+                  type="text"
+                  dir="ltr"
+                  value={excludeDraft}
+                  onChange={(e) => setExcludeDraft(e.target.value)}
+                  placeholder="12345, 12346 …"
+                  className="h-10 min-w-64 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                />
+                <Button type="submit" disabled={excludeDraft === excludeText}>
+                  Remove
+                </Button>
+                {(excludeDraft || excludeText) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setExcludeDraft("");
+                      setExcludeText("");
+                    }}
+                  >
+                    مسح
+                  </Button>
+                )}
+              </form>
+              <p className="text-sm font-semibold text-foreground">
+                الفواتير التي تحذفها لن تُحسب في أي أرقام بالأسفل.
+              </p>
+              {excluded.size > 0 ? (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="rounded-md bg-amber-400 px-2.5 py-1 font-bold text-amber-950">
+                    تم استبعاد {excludeInfo.found} فاتورة ({excludeInfo.lines} سطر)
+                  </span>
+                  {[...excluded]
+                    .filter((v) => !excludeInfo.missing.includes(v))
+                    .map((v) => (
+                      <span
+                        key={v}
+                        dir="ltr"
+                        className="rounded-md border border-amber-400 bg-background px-2 py-1 font-mono font-medium"
+                      >
+                        {v}
+                      </span>
+                    ))}
+                  {excludeInfo.missing.length > 0 && (
+                    <span className="rounded-md bg-destructive/15 px-2.5 py-1 font-semibold text-destructive">
+                      غير موجودة: {excludeInfo.missing.join("، ")}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm font-semibold text-foreground">
+                  اكتب أرقام الفواتير (افصل بينها بفاصلة أو مسافة) ثم اضغط Remove.
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             <span>Supplier: {result.supplierCompany || "—"}</span>
             <span>·</span>
